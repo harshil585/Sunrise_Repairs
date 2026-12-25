@@ -1,23 +1,22 @@
 # Sunrise Repairs – Concurrent-Safe Booking API
 
+- **Repository:** https://github.com/harshil585/Sunrise_Repairs
+- **Walkthrough Recording:** [Watch Demo Video on Google Drive](https://drive.google.com/file/d/12K9vujL3lXBJpFPO2GPG_s7YpIMSIMt5/view?usp=sharing)
+
+---
+
 ## 1. Project Overview
 
-Sunrise Repairs is a Spring Boot backend API for booking appliance repair slots in Pune. It supports listing available daily time slots, creating repair bookings safely under concurrent requests, idempotent request retries, and soft-cancelling bookings so cancelled slots become available again.
+Sunrise Repairs is a Spring Boot REST API for booking appliance repair slots in Pune. It supports listing available daily time slots, creating bookings safely under concurrent requests, idempotent request retries, and soft-cancelling bookings so cancelled slots become available again.
 
-Supported appliance services:
-- `AC`
-- `FRIDGE`
-- `WASHING_MACHINE`
-- `GEYSER`
-
-Fixed daily slot schedule:
-- `09:00`, `10:00`, `11:00`, `12:00`, `14:00`, `15:00`, `16:00`, `17:00`
+- **Supported services:** `AC`, `FRIDGE`, `WASHING_MACHINE`, `GEYSER`
+- **Fixed daily slot schedule:** `09:00`, `10:00`, `11:00`, `12:00`, `14:00`, `15:00`, `16:00`, `17:00`
 
 ---
 
 ## 2. Technology Stack
 
-- **Java 17** (compiled with release 17)
+- **Java 17** (compiled with `<java.version>17</java.version>`)
 - **Spring Boot 3.4.3** (Spring Web, Spring Data JPA, Spring Validation)
 - **Maven**
 - **SQLite** (`org.xerial:sqlite-jdbc`) with **Hibernate Community Dialects** (`SQLiteDialect`)
@@ -27,28 +26,81 @@ Fixed daily slot schedule:
 
 ## 3. Prerequisites
 
-- Java 17 or newer installed (`java -version`)
-- Maven 3.9+ installed (`mvn -version`)
-
----
-
-## 4. Start the Application
+Make sure both Java (17 or newer) and Maven (3.9+) are installed and available on your `PATH`:
 
 ```bash
-mvn spring-boot:run
+java -version
+mvn -version
 ```
-
-The server starts on `http://localhost:8080` and creates/uses `sunrise-repairs.db` in the project root.
 
 ---
 
-## 5. Run All Tests
+## 4. Installation & Quick Start
 
+### 1. Clone the repository
+```bash
+git clone https://github.com/harshil585/Sunrise_Repairs.git
+cd Sunrise_Repairs
+```
+
+### 2. Run the automated test suite
 ```bash
 mvn test
 ```
+This runs all 10 integration and multi-threaded concurrency tests against an isolated SQLite test database (`target/sunrise-repairs-test.db`).
 
-Tests run against an isolated persistent SQLite file (`target/sunrise-repairs-test.db`) using the `test` profile.
+### 3. Start the application
+```bash
+mvn spring-boot:run
+```
+The API server starts on `http://localhost:8080` and initializes `sunrise-repairs.db` in the project root automatically using `src/main/resources/schema.sql`.
+
+### 4. Try the API (Optional Quick Check)
+> Note: `POST /api/bookings` rejects dates in the past, so replace `2027-01-15` below with today's or any future date (`YYYY-MM-DD`).
+
+**List available slots:**
+```bash
+curl "http://localhost:8080/api/slots?date=2027-01-15"
+```
+
+**Book a slot:**
+```bash
+curl -X POST "http://localhost:8080/api/bookings" \
+  -H "Content-Type: application/json" \
+  -d "{\"date\":\"2027-01-15\",\"time\":\"10:00\",\"service\":\"AC\",\"customerName\":\"Test Customer\",\"phone\":\"9876543210\",\"idempotencyKey\":\"unique-request-123\"}"
+```
+
+**Cancel a booking (using the returned `bookingId`):**
+```bash
+curl -X DELETE "http://localhost:8080/api/bookings/1"
+```
+
+---
+
+## 5. Project Structure
+
+```text
+src/
+├── main/
+│   ├── java/com/sunriserepairs/
+│   │   ├── SunriseRepairsApplication.java
+│   │   ├── config/        # Fixed slot schedule & SQLite PRAGMA setup
+│   │   ├── controller/    # REST endpoints (/api/slots, /api/bookings)
+│   │   ├── dto/           # Request & response records
+│   │   ├── entity/        # Booking JPA entity, enums, SQLite date/time converters
+│   │   ├── exception/     # Custom exceptions & GlobalExceptionHandler
+│   │   ├── repository/    # Spring Data JPA repository
+│   │   └── service/       # Booking, validation, idempotency & transaction logic
+│   └── resources/
+│       ├── application.properties
+│       └── schema.sql     # Table definition & partial unique index
+└── test/
+    ├── java/com/sunriserepairs/
+    │   ├── BookingApiIntegrationTest.java
+    │   └── BookingConcurrencyIntegrationTest.java
+    └── resources/
+        └── application-test.properties
+```
 
 ---
 
@@ -56,12 +108,12 @@ Tests run against an isolated persistent SQLite file (`target/sunrise-repairs-te
 
 ### A. List Available Slots
 
-`GET /api/slots?date=2026-12-22`
+`GET /api/slots?date=2027-01-15`
 
 **Response (`200 OK`):**
 ```json
 {
-  "date": "2026-12-22",
+  "date": "2027-01-15",
   "availableSlots": [
     "09:00",
     "10:00",
@@ -82,7 +134,7 @@ Tests run against an isolated persistent SQLite file (`target/sunrise-repairs-te
 **Request:**
 ```json
 {
-  "date": "2026-12-22",
+  "date": "2027-01-15",
   "time": "10:00",
   "service": "AC",
   "customerName": "Test Customer",
@@ -95,14 +147,14 @@ Tests run against an isolated persistent SQLite file (`target/sunrise-repairs-te
 ```json
 {
   "bookingId": 1,
-  "date": "2026-12-22",
+  "date": "2027-01-15",
   "time": "10:00",
   "service": "AC",
   "customerName": "Test Customer",
   "phone": "9876543210",
   "status": "CONFIRMED",
   "idempotencyKey": "unique-request-123",
-  "createdAt": "2026-12-21T23:03:33"
+  "createdAt": "2026-12-25T15:30:00"
 }
 ```
 
@@ -114,14 +166,14 @@ Tests run against an isolated persistent SQLite file (`target/sunrise-repairs-te
 ```json
 {
   "bookingId": 1,
-  "date": "2026-12-22",
+  "date": "2027-01-15",
   "time": "10:00",
   "service": "AC",
   "customerName": "Test Customer",
   "phone": "9876543210",
   "status": "CANCELLED",
   "idempotencyKey": "unique-request-123",
-  "createdAt": "2026-12-21T23:03:33"
+  "createdAt": "2026-12-25T15:30:00"
 }
 ```
 
@@ -190,7 +242,7 @@ All errors are formatted consistently via `@RestControllerAdvice` (`GlobalExcept
   "status": 400,
   "error": "Bad Request",
   "message": "Invalid service. Supported services: AC, FRIDGE, WASHING_MACHINE, GEYSER",
-  "timestamp": "2026-12-21T23:03:41"
+  "timestamp": "2026-12-25T15:30:00"
 }
 ```
 
@@ -226,4 +278,4 @@ AI assistance (**Antigravity** / **Gemini**) was used during development to acce
 
 ## 14. Recording Link
 
-`[Placeholder: Add walkthrough recording link here]`
+- [Sunrise Repairs – Walkthrough Recording (Google Drive)](https://drive.google.com/file/d/12K9vujL3lXBJpFPO2GPG_s7YpIMSIMt5/view?usp=sharing)
