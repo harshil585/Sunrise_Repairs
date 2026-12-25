@@ -269,7 +269,3 @@ AI assistance (**Antigravity** / **Gemini**) was used during development to acce
 - **Developer ownership:** The core design and logic—using a SQLite partial unique index (`uq_bookings_active_slot`) with direct `TransactionTemplate` inserts, `WAL` + `busy_timeout` settings, idempotency replay/conflict semantics, and soft cancellation—were reviewed, learned, and verified by the author.
 
 ---
-
-## 14. Recording Link
-
-- [Sunrise Repairs – Walkthrough Recording (Google Drive)](https://drive.google.com/file/d/12K9vujL3lXBJpFPO2GPG_s7YpIMSIMt5/view?usp=sharing)
