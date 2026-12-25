@@ -257,12 +257,6 @@ All errors are formatted consistently via `@RestControllerAdvice` (`GlobalExcept
 
 ---
 
-## 12. Total Time Spent
-
-Approximately 15 minutes (project setup, database schema & constraints, API implementation, integration & 20-thread concurrency testing, live HTTP verification, and documentation).
-
----
-
 ## 13. AI Disclosure
 
 AI assistance (**Antigravity** / **Gemini**) was used during development to accelerate boilerplate setup and testing while focusing on learning and verifying the core backend logic.
